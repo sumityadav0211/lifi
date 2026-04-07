@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiFi Torch</title>
+
+<style>
+body {
+    text-align: center;
+    margin-top: 100px;
+    font-family: Arial;
+}
+input, button {
+    padding: 10px;
+    margin: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🔦 LiFi Torch Control</h2>
+
+<input id="msg" placeholder="Type message">
+<button onclick="send()">Send</button>
+
+<p id="status">Status: OFF</p>
+
+<script>
+let track;
+
+async function startCamera() {
+    const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" }
+    });
+    track = stream.getVideoTracks()[0];
+}
+
+async function send() {
+    let msg = document.getElementById("msg").value;
+
+    if (msg.trim() === "") {
+        alert("Enter message");
+        return;
+    }
+
+    try {
+        if (!track) {
+            await startCamera();
+        }
+
+        const cap = track.getCapabilities();
+
+        if (!cap.torch) {
+            alert("❌ Torch not supported on your phone");
+            return;
+        }
+
+        // ON
+        await track.applyConstraints({
+            advanced: [{ torch: true }]
+        });
+
+        document.getElementById("status").innerText = "Torch ON";
+
+        // OFF after 2 sec
+        setTimeout(async () => {
+            await track.applyConstraints({
+                advanced: [{ torch: false }]
+            });
+
+            document.getElementById("status").innerText = "Torch OFF";
+        }, 2000);
+
+    } catch (e) {
+        alert("Error: " + e.message);
+    }
+}
+</script>
+
+</body>
+</html>
